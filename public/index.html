@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,46 +7,75 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Lobby / start screen -->
+  <!-- Top-right language toggle (visible on all screens) -->
+  <div id="lang-toggle" class="lang-toggle">
+    <button data-lang="es" class="active">ES</button>
+    <button data-lang="en">EN</button>
+  </div>
+
+  <!-- Start screen -->
   <div id="screen-start" class="screen active">
     <div class="card-panel">
-      <h1>Continental</h1>
-      <p class="subtitle">The Spanish 7-hand card game, online with your friends.</p>
-      <label>Your name<input id="name-input" maxlength="20" placeholder="e.g. Brian" /></label>
-      <button id="btn-create">Create new game</button>
-      <div class="or">— or —</div>
-      <label>Room code<input id="code-input" maxlength="4" placeholder="ABCD" /></label>
-      <button id="btn-join">Join game</button>
+      <h1 data-i18n="title">Continental</h1>
+      <p class="subtitle" data-i18n="subtitle">El juego de cartas español de 7 manos, online con tus amigos.</p>
+      <label><span data-i18n="yourName">Tu nombre</span><input id="name-input" maxlength="20" /></label>
+      <button id="btn-create" data-i18n="createGame">Crear nueva partida</button>
+      <div class="or" data-i18n="or">— o —</div>
+      <label><span data-i18n="roomCode">Código de sala</span><input id="code-input" maxlength="4" placeholder="ABCD" /></label>
+      <button id="btn-join" data-i18n="joinGame">Unirse a partida</button>
       <p id="start-error" class="error"></p>
     </div>
   </div>
 
-  <!-- Lobby (waiting room) -->
+  <!-- Lobby -->
   <div id="screen-lobby" class="screen">
     <div class="card-panel">
-      <h2>Room <span id="lobby-code"></span></h2>
-      <p>Share this code with your friends so they can join.</p>
+      <h2><span data-i18n="roomLabel">Sala</span> <span id="lobby-code"></span></h2>
+      <p data-i18n="shareCode">Compartí este código con tus amigos para que se unan.</p>
       <p class="share-url" id="share-url"></p>
-      <h3>Players</h3>
+      <h3 data-i18n="players">Jugadores</h3>
       <ul id="lobby-players"></ul>
-      <button id="btn-start" disabled>Start game</button>
-      <button id="btn-leave-lobby" class="ghost">Leave</button>
-      <p class="muted">Need 2-6 players. The host (first player) starts the game.</p>
+
+      <div class="settings-panel" id="settings-panel">
+        <h3 data-i18n="settings">Opciones</h3>
+        <div class="setting-row">
+          <label><input type="checkbox" id="set-hints" /> <span data-i18n="hintsOn">Pistas (mostrar si podés bajarte)</span></label>
+        </div>
+        <div class="setting-row">
+          <label><input type="checkbox" id="set-contra" checked /> <span data-i18n="contraEnabled">Permitir robar de contra</span></label>
+        </div>
+        <div class="setting-row">
+          <label><span data-i18n="contraSeconds">Segundos para robar de contra</span>
+            <input type="number" id="set-contra-seconds" min="2" max="20" value="5" />
+          </label>
+        </div>
+        <div class="setting-row">
+          <span data-i18n="handRows">Filas de tu mano</span>
+          <label><input type="radio" name="hand-rows" value="1" /> <span data-i18n="oneRow">1 fila</span></label>
+          <label><input type="radio" name="hand-rows" value="3" checked /> <span data-i18n="threeRows">3 filas</span></label>
+        </div>
+        <p class="muted host-only-note" id="host-only-note" hidden>Solo el anfitrión puede cambiar las opciones de la sala.</p>
+      </div>
+
+      <button id="btn-start" disabled data-i18n="startGame">Empezar partida</button>
+      <button id="btn-leave-lobby" class="ghost" data-i18n="leave">Salir</button>
+      <p class="muted" data-i18n="minPlayers">Necesitas 2-6 jugadores. El anfitrión empieza la partida.</p>
     </div>
   </div>
 
-  <!-- Main game screen -->
+  <!-- Game screen -->
   <div id="screen-game" class="screen">
     <header class="topbar">
       <div class="hand-info">
-        <strong>Hand <span id="hand-num">1</span> of 7</strong>
-        <span class="contract">Contract: <span id="contract-label">2 trios</span></span>
+        <strong><span data-i18n="handOf">Mano</span> <span id="hand-num">1</span> <span data-i18n="of">de</span> 7</strong>
+        <span class="contract"><span data-i18n="contractLabel">Contrato</span>: <span id="contract-label">2 tríos</span></span>
+        <span id="hint-pill" class="hint-pill" hidden></span>
       </div>
-      <div class="room-info">Room <span id="game-code"></span></div>
+      <div class="room-info"><span data-i18n="roomLabel">Sala</span> <span id="game-code"></span></div>
       <div class="actions-top">
-        <button id="btn-scores" class="ghost">Scoreboard</button>
-        <button id="btn-rules" class="ghost">Rules</button>
-        <button id="btn-leave" class="ghost">Leave</button>
+        <button id="btn-scores" class="ghost" data-i18n="scoreboard">Tabla</button>
+        <button id="btn-rules" class="ghost" data-i18n="rules">Reglas</button>
+        <button id="btn-leave" class="ghost" data-i18n="leave">Salir</button>
       </div>
     </header>
 
@@ -58,11 +87,11 @@
           <div id="deck-pile" class="pile deck">
             <div class="card-back"></div>
             <div class="pile-count" id="deck-count">0</div>
-            <div class="pile-label">Deck<br/><span class="hint">click to draw</span></div>
+            <div class="pile-label"><span data-i18n="deck">Mazo</span><br/><span class="hint" data-i18n="clickToDraw">click para tomar</span></div>
           </div>
           <div id="discard-pile" class="pile discard">
-            <div class="empty-card" id="discard-empty">empty</div>
-            <div class="pile-label">Discard<br/><span class="hint">click to take</span></div>
+            <div class="empty-card" id="discard-empty" data-i18n="empty">vacío</div>
+            <div class="pile-label"><span data-i18n="discard">Pozo</span><br/><span class="hint" data-i18n="clickToTake">click para tomar</span></div>
           </div>
         </div>
         <div id="turn-banner" class="turn-banner"></div>
@@ -75,22 +104,28 @@
           <div id="me-meta" class="meta"></div>
         </div>
         <div class="hand-toolbar">
-          <button id="btn-lay-down" disabled>Go down (lay melds)</button>
-          <button id="btn-lay-off" disabled>Lay off on meld</button>
-          <button id="btn-discard" disabled>Discard selected</button>
-          <button id="btn-clear-sel" class="ghost">Clear selection</button>
+          <button id="btn-lay-down" disabled data-i18n="layDown">Bajarme</button>
+          <button id="btn-lay-off" disabled data-i18n="layOff">Colocar carta</button>
+          <button id="btn-swap-joker" disabled data-i18n="swapJoker">Cambiar comodín</button>
+          <button id="btn-discard" disabled data-i18n="discardBtn">Descartar</button>
+          <button id="btn-clear-sel" class="ghost" data-i18n="clearSel">Limpiar selección</button>
           <span id="selection-info" class="muted"></span>
         </div>
-        <div id="my-hand" class="hand"></div>
-        <!-- Lay-down builder appears when going down -->
+        <!-- Three-row hand container -->
+        <div id="my-hand" class="hand hand-rows-3">
+          <div class="hand-row" data-row="0"></div>
+          <div class="hand-row" data-row="1"></div>
+          <div class="hand-row" data-row="2"></div>
+        </div>
+
         <div id="laydown-builder" class="laydown hidden">
-          <h3>Build your melds</h3>
-          <p class="muted">Select cards in your hand, then click "Add as Trio" or "Add as Run". When the contract is satisfied, click "Confirm Go Down".</p>
+          <h3 data-i18n="buildMelds">Armá tus combinaciones</h3>
+          <p class="muted" data-i18n="builderHelp">Seleccioná cartas, hacé click en "Trío" o "Escalera". Cuando completes el contrato, confirmá.</p>
           <div class="builder-actions">
-            <button id="btn-add-trio">Add selected as Trio</button>
-            <button id="btn-add-run">Add selected as Run</button>
-            <button id="btn-confirm-down" class="primary">Confirm Go Down</button>
-            <button id="btn-cancel-down" class="ghost">Cancel</button>
+            <button id="btn-add-trio" data-i18n="addTrio">Agregar como trío</button>
+            <button id="btn-add-run" data-i18n="addRun">Agregar como escalera</button>
+            <button id="btn-confirm-down" class="primary" data-i18n="confirmDown">Confirmar bajada</button>
+            <button id="btn-cancel-down" class="ghost" data-i18n="cancelDown">Cancelar</button>
           </div>
           <div id="builder-melds" class="builder-melds"></div>
           <p id="builder-error" class="error"></p>
@@ -101,20 +136,20 @@
     <aside id="chat" class="chat">
       <div id="chat-log" class="chat-log"></div>
       <form id="chat-form" class="chat-form">
-        <input id="chat-input" placeholder="Say something…" maxlength="200" autocomplete="off" />
+        <input id="chat-input" maxlength="200" autocomplete="off" />
         <button>Send</button>
       </form>
     </aside>
   </div>
 
-  <!-- Scoreboard / between rounds modal -->
+  <!-- Scoreboard / between-rounds modal -->
   <div id="modal-scores" class="modal hidden">
     <div class="modal-body">
-      <h2 id="modal-scores-title">Scoreboard</h2>
+      <h2 id="modal-scores-title" data-i18n="scoreboard">Tabla</h2>
       <table id="scores-table"></table>
       <div class="modal-actions">
-        <button id="btn-next-hand" class="primary hidden">Next hand</button>
-        <button id="btn-close-scores" class="ghost">Close</button>
+        <button id="btn-next-hand" class="primary hidden" data-i18n="nextHand">Siguiente mano</button>
+        <button id="btn-close-scores" class="ghost" data-i18n="closeBtn">Cerrar</button>
       </div>
     </div>
   </div>
@@ -122,34 +157,37 @@
   <!-- Rules modal -->
   <div id="modal-rules" class="modal hidden">
     <div class="modal-body wide">
-      <h2>Continental — quick rules</h2>
-      <p>Seven hands. Each hand has a different contract you must fulfill before you can "go down":</p>
-      <ol>
-        <li>Hand 1 (deal 6) — 2 trios</li>
-        <li>Hand 2 (deal 7) — 1 trio + 1 run</li>
-        <li>Hand 3 (deal 8) — 2 runs</li>
-        <li>Hand 4 (deal 9) — 3 trios</li>
-        <li>Hand 5 (deal 10) — 2 trios + 1 run</li>
-        <li>Hand 6 (deal 11) — 1 trio + 2 runs</li>
-        <li>Hand 7 (deal 12) — 3 runs</li>
-      </ol>
-      <p><strong>Trio:</strong> 3 cards of the same rank (any suit). <strong>Run:</strong> 4+ consecutive cards of the same suit. Jokers are wild. Aces can be low (A-2-3-4) or high (10-J-Q-K-A) but cannot wrap around.</p>
-      <p>On your turn: draw 1 card (deck or top of discard) → optionally go down if you have your contract → optionally lay off cards on existing melds → discard 1 card to end your turn. The hand ends when someone empties their hand. Everyone else's leftover cards count against them: 2-9 = 5 points, 10/J/Q/K = 10, Ace = 20, Joker = 50. Lowest total after 7 hands wins.</p>
-      <button id="btn-close-rules" class="primary">Got it</button>
+      <h2 data-i18n="rules">Reglas</h2>
+      <div id="rules-text"></div>
+      <button id="btn-close-rules" class="primary" data-i18n="closeBtn">Cerrar</button>
     </div>
   </div>
 
-  <!-- Lay-off picker modal -->
+  <!-- Lay-off picker -->
   <div id="modal-layoff" class="modal hidden">
     <div class="modal-body">
-      <h2>Lay off card</h2>
-      <p class="muted">Pick a meld to attach the selected card to.</p>
+      <h2 data-i18n="pickMeld">Elegí una combinación</h2>
       <div id="layoff-targets"></div>
-      <button id="btn-cancel-layoff" class="ghost">Cancel</button>
+      <button id="btn-cancel-layoff" class="ghost" data-i18n="cancel">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Contra modal -->
+  <div id="modal-contra" class="modal hidden">
+    <div class="modal-body">
+      <h2 data-i18n="contraTitle">¿Robar de contra?</h2>
+      <div id="contra-card-preview" class="contra-preview"></div>
+      <p class="muted" data-i18n="contraExplain">Tomarías la carta del pozo + 1 carta de penalización del mazo.</p>
+      <div class="contra-timer"><span data-i18n="timeLeft">Tiempo</span>: <span id="contra-timeleft">5</span>s</div>
+      <div class="modal-actions">
+        <button id="btn-contra-yes" class="primary" data-i18n="yes">Sí</button>
+        <button id="btn-contra-no" class="ghost" data-i18n="no">No</button>
+      </div>
     </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="i18n.js"></script>
   <script src="cards.js"></script>
   <script src="client.js"></script>
 </body>

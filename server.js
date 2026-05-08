@@ -1,4 +1,4 @@
-// server.js — Express + Socket.io server hosting Continental rooms
+// server.js — Express + Socket.io server hosting Continental rooms (v2)
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
@@ -15,6 +15,7 @@ const PORT = process.env.PORT || 3000;
 
 // ---- Room registry ------------------------------------------------------
 const rooms = new Map(); // code -> Game
+const contraTimers = new Map(); // code -> Timeout
 
 function makeRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -34,6 +35,31 @@ function broadcastState(code) {
   }
 }
 
+function clearContraTimer(code) {
+  const t = contraTimers.get(code);
+  if (t) {
+    clearTimeout(t);
+    contraTimers.delete(code);
+  }
+}
+
+function startContraTimer(code) {
+  clearContraTimer(code);
+  const game = rooms.get(code);
+  if (!game || !game.contraWindow) return;
+  const ms = Math.max(0, game.contraWindow.expiresAt - Date.now());
+  const t = setTimeout(() => {
+    contraTimers.delete(code);
+    const g = rooms.get(code);
+    if (!g) return;
+    if (g.phase === 'contra-window') {
+      g.resolveContra();
+      broadcastState(code);
+    }
+  }, ms);
+  contraTimers.set(code, t);
+}
+
 function leaveRoomEverywhere(socket) {
   const code = socket.data.roomCode;
   if (!code) return;
@@ -43,10 +69,10 @@ function leaveRoomEverywhere(socket) {
   socket.leave(code);
   socket.data.roomCode = null;
   if (game.players.length === 0 || game.players.every(p => !p.connected)) {
-    // Cleanup empty room after a short delay
     setTimeout(() => {
       const g = rooms.get(code);
       if (g && (g.players.length === 0 || g.players.every(p => !p.connected))) {
+        clearContraTimer(code);
         rooms.delete(code);
       }
     }, 30000);
@@ -84,8 +110,14 @@ io.on('connection', (socket) => {
     broadcastState(code);
   });
 
-  socket.on('leave-room', () => {
-    leaveRoomEverywhere(socket);
+  socket.on('leave-room', () => leaveRoomEverywhere(socket));
+
+  socket.on('update-settings', ({ settings }, cb) => {
+    const game = rooms.get(socket.data.roomCode);
+    if (!game) return cb && cb({ ok: false, reason: 'No room' });
+    const r = game.updateSettings(socket.id, settings || {});
+    cb && cb(r);
+    broadcastState(socket.data.roomCode);
   });
 
   socket.on('start-game', (_, cb) => {
@@ -130,12 +162,44 @@ io.on('connection', (socket) => {
     broadcastState(socket.data.roomCode);
   });
 
-  socket.on('discard', ({ cardId }, cb) => {
+  socket.on('joker-swap', ({ handCardId, targetPlayerId, meldIndex }, cb) => {
     const game = rooms.get(socket.data.roomCode);
+    if (!game) return cb && cb({ ok: false, reason: 'No room' });
+    const r = game.swapJoker(socket.id, handCardId, targetPlayerId, meldIndex);
+    cb && cb(r);
+    broadcastState(socket.data.roomCode);
+  });
+
+  socket.on('discard', ({ cardId }, cb) => {
+    const code = socket.data.roomCode;
+    const game = rooms.get(code);
     if (!game) return cb && cb({ ok: false, reason: 'No room' });
     const r = game.discardCard(socket.id, cardId);
     cb && cb(r);
-    broadcastState(socket.data.roomCode);
+    broadcastState(code);
+    if (r.contraOpened) startContraTimer(code);
+  });
+
+  socket.on('contra-request', (_, cb) => {
+    const code = socket.data.roomCode;
+    const game = rooms.get(code);
+    if (!game) return cb && cb({ ok: false, reason: 'No room' });
+    const r = game.requestContra(socket.id);
+    cb && cb(r);
+    broadcastState(code);
+  });
+
+  // Allow host to manually resolve early (skip wait if all decisions are in)
+  socket.on('contra-resolve', (_, cb) => {
+    const code = socket.data.roomCode;
+    const game = rooms.get(code);
+    if (!game) return cb && cb({ ok: false, reason: 'No room' });
+    if (socket.id !== game.hostId) return cb && cb({ ok: false, reason: 'Only host' });
+    if (game.phase !== 'contra-window') return cb && cb({ ok: false, reason: 'No contra window' });
+    clearContraTimer(code);
+    game.resolveContra();
+    cb && cb({ ok: true });
+    broadcastState(code);
   });
 
   socket.on('next-hand', (_, cb) => {
@@ -157,9 +221,7 @@ io.on('connection', (socket) => {
     io.to(code).emit('chat', { name: me.name, text: clean, ts: Date.now() });
   });
 
-  socket.on('disconnect', () => {
-    leaveRoomEverywhere(socket);
-  });
+  socket.on('disconnect', () => leaveRoomEverywhere(socket));
 });
 
 server.listen(PORT, () => {
